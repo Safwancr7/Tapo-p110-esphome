@@ -1,0 +1,91 @@
+substitutions:
+  name: "tapo-p110"
+  friendly_name: "Tapo P110"
+  bl0937_voltage_divider: "1565"
+  bl0937_current_resistor: "0.001"
+
+esphome:
+  name: "${name}"
+  name_add_mac_suffix: true
+  min_version: 2026.2.4
+
+esp32:
+  board: esp32-c2-devkitm-1
+  variant: esp32c2
+  flash_size: 2MB
+  framework:
+    type: esp-idf
+    version: latest
+
+logger:
+  level: WARN
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "tapo_plug"
+    password: !secret ap_password
+    ap_timeout: 2min
+  reboot_timeout: 5min
+
+captive_portal:
+
+status_led:
+  pin:
+    number: GPIO6
+    inverted: false
+
+output:
+  - platform: gpio
+    id: red_led
+    pin:
+      number: GPIO7
+      inverted: false
+
+switch:
+  - platform: gpio
+    name: "${friendly_name} Relay"
+    id: relay
+    pin: GPIO5
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - output.turn_on: red_led
+    on_turn_off:
+      - output.turn_off: red_led
+
+binary_sensor:
+  - platform: gpio
+    name: "${friendly_name} Button"
+    pin:
+      number: GPIO2
+      mode: INPUT_PULLUP
+      inverted: true
+    on_press:
+      - switch.toggle: relay
+
+sensor:
+  - platform: hlw8012
+    model: BL0937
+    voltage_divider: ${bl0937_voltage_divider}
+    current_resistor: ${bl0937_current_resistor}
+    sel_pin:
+      number: GPIO4
+      inverted: true
+    cf_pin: GPIO1
+    cf1_pin: GPIO0
+    current:
+      name: "${friendly_name} Current"
+    voltage:
+      name: "${friendly_name} Voltage"
+    power:
+      name: "${friendly_name} Power"
+    update_interval: 10s
